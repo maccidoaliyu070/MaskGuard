@@ -1,0 +1,11 @@
+{
+  "name": "MaskGuard AI",
+  "description": "A browser-based face mask detection app using TensorFlow.js and transfer learning.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "Machine Learning",
+    "Computer Vision"
+  ]
+}
