@@ -23,6 +23,7 @@ import { MLService, TrainingStats } from './lib/mlService';
 
 export default function App() {
   const [isModelLoading, setIsModelLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isTraining, setIsTraining] = useState(false);
   const [isTrained, setIsTrained] = useState(false);
   const [stats, setStats] = useState<TrainingStats | null>(null);
@@ -39,16 +40,21 @@ export default function App() {
   const mlService = MLService.getInstance();
 
   useEffect(() => {
-    async function init() {
-      try {
-        await mlService.loadModels();
-        setIsModelLoading(false);
-      } catch (error) {
-        console.error('Failed to load models:', error);
-      }
-    }
     init();
   }, []);
+
+  async function init() {
+    setIsModelLoading(true);
+    setLoadError(null);
+    try {
+      await mlService.loadModels();
+      setIsModelLoading(false);
+    } catch (error) {
+      console.error('Failed to load models:', error);
+      setLoadError(error instanceof Error ? error.message : 'Network error or CDN congestion');
+      setIsModelLoading(false);
+    }
+  }
 
   useEffect(() => {
     // Continuous detection removed in favor of manual "Analyse" button
@@ -210,28 +216,51 @@ export default function App() {
     mlService.reset();
   };
 
-  if (isModelLoading) {
+  if (isModelLoading || loadError) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 text-slate-900">
-        <Loader2 className="w-10 h-10 mb-4 animate-spin text-blue-600" />
-        <p className="text-xs uppercase tracking-[0.2em] font-bold text-slate-400">VisionGuard | Initializing</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 text-slate-900 px-6 py-12 text-center">
+        {loadError ? (
+          <div className="max-w-sm">
+            <ShieldAlert className="w-12 h-12 mb-4 mx-auto text-red-500" />
+            <h1 className="text-xl font-bold mb-2">Initialization Failed</h1>
+            <p className="text-sm text-slate-500 mb-6 font-medium">
+              We couldn't fetch the AI models. This may be due to a slow connection or network restrictions.
+            </p>
+            <div className="bg-red-50 text-red-700 text-[10px] font-mono p-3 rounded border border-red-100 mb-6 text-left overflow-x-auto">
+              Error Profile: {loadError}
+            </div>
+            <button 
+              onClick={init}
+              className="btn-geometric-primary w-full h-12 text-sm font-bold flex items-center justify-center gap-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Retry Connection
+            </button>
+          </div>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 mb-4 animate-spin text-blue-600" />
+            <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-slate-400">VisionGuard | Initializing Models</p>
+            <p className="text-[9px] text-slate-300 mt-2">Loading neural weights from TensorFlow Hub...</p>
+          </>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50 text-slate-900 overflow-hidden">
+    <div className="flex flex-col min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden md:h-screen md:overflow-hidden">
       {/* Header */}
-      <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
+      <header className="h-20 md:h-16 bg-white border-b border-slate-200 flex flex-col md:flex-row items-center justify-between px-8 py-4 md:py-0 shrink-0 gap-4 md:gap-0">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center text-white">
+          <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center text-white shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <span className="font-bold text-lg tracking-tight">Vision<span className="text-blue-600">Guard</span></span>
         </div>
         
-        <div className="flex items-center gap-6">
-          <span className="text-xs font-mono text-slate-400">TF.js v4.12.0</span>
+        <div className="flex items-center gap-4 md:gap-6">
+          <span className="hidden sm:inline text-xs font-mono text-slate-400">TF.js v4.12.0</span>
           <div className={cn(
             "text-[10px] uppercase font-bold px-3 py-1 rounded-full border tracking-wider",
             isTrained 
@@ -243,13 +272,13 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Grid */}
-      <main className="flex-1 grid grid-cols-[320px_1fr_360px] overflow-hidden bg-slate-200 gap-[1px]">
+      {/* Main Container */}
+      <main className="flex-1 flex flex-col md:grid md:grid-cols-[320px_1fr_360px] bg-slate-200 gap-[1px] md:overflow-hidden">
         {/* Data Column */}
-        <section className="bg-white p-6 flex flex-col overflow-hidden">
+        <section className="bg-white p-6 flex flex-col shrink-0 md:overflow-hidden">
           <h2 className="section-title text-[var(--text-muted)]">01 Data Collection</h2>
           
-          <div className="flex-1 overflow-y-auto space-y-8 pr-2">
+          <div className="flex-1 md:overflow-y-auto space-y-8 pr-2 pb-6">
             <ClassControl 
               label="With Mask"
               count={withMaskImages.length}
@@ -277,11 +306,11 @@ export default function App() {
         </section>
 
         {/* Training Column */}
-        <section className="bg-slate-50 p-8 flex flex-col items-center overflow-hidden">
+        <section className="bg-slate-50 p-6 md:p-8 flex flex-col items-center md:overflow-hidden order-last md:order-none">
           <div className="w-full max-w-xl flex flex-col h-full">
             <h2 className="section-title text-[var(--text-muted)]">02 Model Training</h2>
             
-            <div className="flex-1 bg-white border border-slate-200 rounded-lg p-12 flex flex-col items-center justify-center text-center relative mb-8">
+            <div className="flex-1 bg-white border border-slate-200 rounded-lg p-8 md:p-12 flex flex-col items-center justify-center text-center relative mb-8 min-h-[250px] shadow-sm">
                <div className="absolute top-4 right-4 text-[10px] font-mono text-slate-300 uppercase tracking-widest">
                  Arch: MobileNetV2
                </div>
@@ -348,10 +377,10 @@ export default function App() {
         </section>
 
         {/* Inference Column */}
-        <section className="bg-white p-8 flex flex-col overflow-hidden">
+        <section className="bg-white p-6 md:p-8 flex flex-col md:overflow-hidden">
           <h2 className="section-title text-[var(--text-muted)]">03 Results Analysis</h2>
           
-          <div className="flex-1 space-y-6 overflow-y-auto pr-2">
+          <div className="flex-1 space-y-6 md:overflow-y-auto pr-2 pb-6">
             <div className="aspect-[4/3] bg-slate-900 rounded-lg overflow-hidden relative border border-slate-200 shadow-inner group">
               {!useWebcam && !testImage ? (
                 <div className="w-full h-full flex flex-col items-center justify-center text-slate-600 gap-4">
