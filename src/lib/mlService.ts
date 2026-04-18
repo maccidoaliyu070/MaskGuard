@@ -25,7 +25,7 @@ export class MLService {
   async loadModels() {
     this.mobilenetModel = await mobilenet.load({
       version: 2,
-      alpha: 1.0,
+      alpha: 0.75,
     });
     console.log('MobileNet Loaded');
   }
